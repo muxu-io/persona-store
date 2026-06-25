@@ -1,6 +1,6 @@
 [project]
 name = "persona-store"
-version = "0.1.0"
+version = "1.0.0"
 description = "Cold-path persona store: Postgres-backed definitions, runtime state, scenarios, media, deterministic Markdown export, and trauma->Qdrant projection."
 requires-python = ">=3.11,<4.0"
 license = { text = "Apache-2.0" }
@@ -63,3 +63,16 @@ select = ["E", "F", "I", "B", "UP"]
 [tool.black]
 line-length = 100
 target-version = ["py311"]
+
+[tool.semantic_release.branches.main]
+match = "(main|master)"
+prerelease = false
+
+[tool.semantic_release.branches.maintenance]
+match = "^\\d+(\\.\\d+)?\\.x$"
+prerelease = false
+
+[tool.semantic_release.commit_parser_options]
+allowed_tags = ["build", "chore", "ci", "docs", "feat", "fix", "perf", "style", "refactor", "test"]
+minor_tags = ["feat"]
+patch_tags = ["fix", "perf", "build"]

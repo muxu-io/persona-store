@@ -63,6 +63,70 @@ async def test_export_md_roundtrips(client):
 
 
 @pytest.mark.asyncio
+async def test_list_summary_includes_age_and_portrait_flag(client):
+    # Personas authored by the create-a-persona skill carry `occupation`, not
+    # `role` — the summary must surface it so the gallery card isn't blank.
+    definition = {
+        "identity": {
+            "name": "Laura Allen",
+            "occupation": "nursing student",
+            "era": "2026",
+            "age": 21,
+        }
+    }
+    await client.post("/personas", json={"persona_id": "laura", "definition": definition})
+
+    # No portrait yet.
+    item = (await client.get("/personas")).json()["items"][0]
+    assert item["age"] == 21
+    assert item["occupation"] == "nursing student"
+    assert item["has_portrait"] is False
+
+    # Pin the exact summary key set so a rename or drop fails here, at the
+    # source, rather than surfacing as a silently-null field in a consumer.
+    assert set(item) == {
+        "persona_id",
+        "name",
+        "age",
+        "role",
+        "occupation",
+        "era",
+        "tags",
+        "has_portrait",
+        "updated_at",
+    }
+
+    # Upload a portrait; flag flips.
+    await client.put(
+        "/personas/laura/media/portrait",
+        content=b"webpbytes",
+        headers={"content-type": "application/octet-stream"},
+    )
+    item = (await client.get("/personas")).json()["items"][0]
+    assert item["has_portrait"] is True
+
+
+@pytest.mark.asyncio
+async def test_seed_is_stored_and_returned(client):
+    body = {
+        "persona_id": "laura",
+        "definition": {"identity": {"name": "Laura Allen"}},
+        "seed": {"personality": "submissive", "age": 21},
+    }
+    await client.put("/personas/laura", json=body)
+    got = (await client.get("/personas/laura")).json()
+    assert got["seed"] == {"personality": "submissive", "age": 21}
+
+
+@pytest.mark.asyncio
+async def test_seed_defaults_to_null(client):
+    await client.put(
+        "/personas/plain", json={"persona_id": "plain", "definition": {"identity": {}}}
+    )
+    assert (await client.get("/personas/plain")).json()["seed"] is None
+
+
+@pytest.mark.asyncio
 async def test_health(client):
     resp = await client.get("/health")
     assert resp.status_code == 200 and resp.json() == {"ok": True, "service": "persona-store"}

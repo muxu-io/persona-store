@@ -25,3 +25,6 @@ class FilesystemMediaStore:
     def get(self, persona_id: str, name: str) -> bytes | None:
         target = self._path(persona_id, name)
         return target.read_bytes() if target.exists() else None
+
+    def exists(self, persona_id: str, name: str) -> bool:
+        return self._path(persona_id, name).exists()

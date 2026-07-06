@@ -17,6 +17,7 @@ class PersonaRecord:
     spec_version: int
     definition: dict[str, Any]
     tags: list[str] = field(default_factory=list)
+    seed: dict[str, Any] | None = None
     created: datetime | None = None
     updated_at: datetime | None = None
 
@@ -31,6 +32,15 @@ class PersonaRecord:
     @property
     def era(self) -> str | None:
         return (self.definition.get("identity") or {}).get("era")
+
+    @property
+    def age(self) -> int | None:
+        value = (self.definition.get("identity") or {}).get("age")
+        return value if isinstance(value, int) else None
+
+    @property
+    def occupation(self) -> str | None:
+        return (self.definition.get("identity") or {}).get("occupation")
 
 
 @dataclass

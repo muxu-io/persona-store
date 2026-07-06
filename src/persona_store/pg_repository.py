@@ -45,32 +45,34 @@ class PostgresPersonaRepository:
     async def create_persona(self, rec: PersonaRecord) -> None:
         async with self._pool.acquire() as con:
             await con.execute(
-                "INSERT INTO persona (persona_id, spec_version, definition, tags) "
-                "VALUES ($1, $2, $3::jsonb, $4)",
+                "INSERT INTO persona (persona_id, spec_version, definition, tags, seed) "
+                "VALUES ($1, $2, $3::jsonb, $4, $5::jsonb)",
                 rec.persona_id,
                 rec.spec_version,
                 json.dumps(rec.definition),
                 rec.tags,
+                json.dumps(rec.seed) if rec.seed is not None else None,
             )
 
     async def upsert_persona(self, rec: PersonaRecord) -> None:
         async with self._pool.acquire() as con:
             await con.execute(
-                "INSERT INTO persona (persona_id, spec_version, definition, tags) "
-                "VALUES ($1, $2, $3::jsonb, $4) "
+                "INSERT INTO persona (persona_id, spec_version, definition, tags, seed) "
+                "VALUES ($1, $2, $3::jsonb, $4, $5::jsonb) "
                 "ON CONFLICT (persona_id) DO UPDATE SET "
                 "spec_version = EXCLUDED.spec_version, definition = EXCLUDED.definition, "
-                "tags = EXCLUDED.tags, updated_at = now()",
+                "tags = EXCLUDED.tags, seed = EXCLUDED.seed, updated_at = now()",
                 rec.persona_id,
                 rec.spec_version,
                 json.dumps(rec.definition),
                 rec.tags,
+                json.dumps(rec.seed) if rec.seed is not None else None,
             )
 
     async def get_persona(self, persona_id: str) -> PersonaRecord | None:
         async with self._pool.acquire() as con:
             row = await con.fetchrow(
-                "SELECT persona_id, spec_version, definition, tags, created, updated_at "
+                "SELECT persona_id, spec_version, definition, tags, seed, created, updated_at "
                 "FROM persona WHERE persona_id = $1",
                 persona_id,
             )
@@ -105,7 +107,7 @@ class PostgresPersonaRepository:
         where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
         order = "persona_id" if sort == "persona_id" else "updated_at"
         sql = (
-            "SELECT persona_id, spec_version, definition, tags, created, updated_at "  # nosec B608
+            "SELECT persona_id, spec_version, definition, tags, seed, created, updated_at "  # nosec B608
             f"FROM persona {where} ORDER BY {order} LIMIT {_p(limit)} OFFSET {_p(offset)}"
         )
         async with self._pool.acquire() as con:
@@ -212,6 +214,7 @@ def _persona_from_row(row: asyncpg.Record) -> PersonaRecord:
         spec_version=row["spec_version"],
         definition=json.loads(row["definition"]),
         tags=list(row["tags"]),
+        seed=json.loads(row["seed"]) if row["seed"] is not None else None,
         created=row["created"],
         updated_at=row["updated_at"],
     )

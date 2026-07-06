@@ -17,15 +17,19 @@ class PersonaIn(BaseModel):
     spec_version: int = 1
     definition: dict[str, Any]
     tags: list[str] = []
+    seed: dict[str, Any] | None = None
 
 
-def _summary(rec: PersonaRecord) -> dict[str, Any]:
+def _summary(rec: PersonaRecord, has_portrait: bool) -> dict[str, Any]:
     return {
         "persona_id": rec.persona_id,
         "name": rec.name,
+        "age": rec.age,
         "role": rec.role,
+        "occupation": rec.occupation,
         "era": rec.era,
         "tags": rec.tags,
+        "has_portrait": has_portrait,
         "updated_at": rec.updated_at.isoformat() if rec.updated_at else None,
     }
 
@@ -48,7 +52,9 @@ def build_router() -> APIRouter:
         rows = await repo.list_personas(
             role=role, tag=tag, era=era, q=q, sort=sort, limit=limit, offset=offset
         )
-        return {"items": [_summary(r) for r in rows], "limit": limit, "offset": offset}
+        media = request.app.state.media
+        items = [_summary(r, media.exists(r.persona_id, "portrait")) for r in rows]
+        return {"items": items, "limit": limit, "offset": offset}
 
     @router.get("/personas/{persona_id}")
     async def get_persona(persona_id: str, request: Request) -> Response:
@@ -61,6 +67,7 @@ def build_router() -> APIRouter:
                 spec_version=rec.spec_version,
                 definition=rec.definition,
                 tags=rec.tags,
+                seed=rec.seed,
             ).model_dump_json(),
             media_type="application/json",
         )
@@ -74,6 +81,7 @@ def build_router() -> APIRouter:
                 spec_version=body.spec_version,
                 definition=body.definition,
                 tags=body.tags,
+                seed=body.seed,
             )
         )
         await _project(request, body)
@@ -87,6 +95,7 @@ def build_router() -> APIRouter:
             spec_version=body.spec_version,
             definition=body.definition,
             tags=body.tags,
+            seed=body.seed,
         )
         await repo.upsert_persona(rec)
         summary = await _project(request, body)

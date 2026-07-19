@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v1.2.0 (2026-07-19)
+
+### Features
+
+- Add openai compatible endpoint
+  ([`6059d41`](https://github.com/muxu-io/persona-store/commit/6059d4168d453f92e9bd73cb5bd60db9b36e8701))
+
+
 ## v1.1.0 (2026-07-06)
 
 ### Features

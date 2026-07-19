@@ -13,6 +13,23 @@ class _FakeEmbedder:
         return [float((len(text) % 7) + 1)] * 768
 
 
+class _FakeGen:
+    """Records the prompt it was asked to generate so tests can assert on the
+    assembled context; returns a fixed reply for sync and streaming paths."""
+
+    def __init__(self) -> None:
+        self.prompts: list[str] = []
+
+    def generate(self, prompt: str) -> str:
+        self.prompts.append(prompt)
+        return "hello from the persona"
+
+    async def generate_stream(self, prompt: str):
+        self.prompts.append(prompt)
+        for tok in ["hello ", "from ", "the persona"]:
+            yield tok
+
+
 @pytest.fixture
 def app(tmp_path):
     repo = InMemoryPersonaRepository()
@@ -25,14 +42,18 @@ def app(tmp_path):
             )
         return stores[persona_id]
 
+    gen = _FakeGen()
+
     application = build_app(
         repo=repo,
         store_factory=store_factory,
         embedder_factory=_FakeEmbedder,
+        gen_factory=lambda: gen,
         media=FilesystemMediaStore(tmp_path / "media"),
     )
     application.state.test_repo = repo
     application.state.test_stores = stores
+    application.state.test_gen = gen
     return application
 
 

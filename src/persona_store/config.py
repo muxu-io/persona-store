@@ -15,6 +15,7 @@ class PersonaStoreConfig:
     vector_size: int = 768
     embed_model: str = "nomic-embed-text"
     ollama_host: str | None = None
+    chat_model: str = ""  # required; operator-supplied, no baked-in model choice
     media_dir: Path = Path("/data/media")
 
     @classmethod
@@ -28,5 +29,6 @@ class PersonaStoreConfig:
             vector_size=int(os.environ.get("PERSONA_STORE_VECTOR_SIZE", "768")),
             embed_model=os.environ.get("PERSONA_STORE_EMBED_MODEL", "nomic-embed-text"),
             ollama_host=os.environ.get("PERSONA_STORE_OLLAMA_HOST") or None,
+            chat_model=os.environ.get("PERSONA_STORE_CHAT_MODEL", ""),
             media_dir=Path(os.environ.get("PERSONA_STORE_MEDIA_DIR", "/data/media")),
         )

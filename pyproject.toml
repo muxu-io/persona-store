@@ -5,7 +5,7 @@ description = "Cold-path persona store: Postgres-backed definitions, runtime sta
 requires-python = ">=3.11,<4.0"
 license = { text = "Apache-2.0" }
 dependencies = [
-  "persona-core>=1.0,<2",
+  "persona-core>=1.1,<2",
   "fastapi>=0.110,<1",
   "uvicorn[standard]>=0.30,<1",
   "asyncpg>=0.30,<1",
